@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YourTracks">
+<meta name="theme-color" content="oklch(0.20 0.004 250)">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<title>YourTracks · Player</title>
+<style>
+  :root{
+    --bg:oklch(0.14 0.008 250);
+    --panel:oklch(0.18 0.007 250);
+    --panel-2:oklch(0.21 0.007 250);
+    --line:oklch(0.30 0.008 250);
+    --line-soft:oklch(0.24 0.007 250);
+    --text:oklch(0.92 0.005 250);
+    --muted:oklch(0.62 0.008 250);
+    --dim:oklch(0.46 0.008 250);
+    --accent:oklch(0.78 0.13 78);
+    --accent-soft:oklch(0.22 0.04 72);
+    --accent-deep:oklch(0.42 0.10 72);
+    --live:oklch(0.52 0.14 28);
+    --good:oklch(0.72 0.10 165);
+    --blue:oklch(0.60 0.10 240);
+    --violet:oklch(0.65 0.10 300);
+    --radius:12px;
+    --mono:'IBM Plex Mono',ui-monospace,'Cascadia Mono',Menlo,monospace;
+    --sans:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --tap:48px;
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-r:env(safe-area-inset-right,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none;touch-action:manipulation}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+  button{font-family:inherit;cursor:pointer;color:inherit;border:none;background:none;touch-action:manipulation}
+  input,select{font-family:inherit}
+  select{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font-size:13px}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* aviso de orientação portrait */
+  .rotate-gate{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:30px}
+  .rotate-gate svg{width:60px;height:60px;color:var(--accent);animation:rot 2.4s ease-in-out infinite}
+  @keyframes rot{0%,40%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  .rotate-gate h2{font-size:18px;font-weight:600}
+  .rotate-gate p{font-size:14px;color:var(--muted);max-width:300px}
+  @media (orientation:portrait){ .rotate-gate{display:flex} .app{display:none!important} }
+
+  .app{display:grid;grid-template-rows:auto auto 1fr;height:100vh;height:100dvh;padding-left:var(--safe-l);padding-right:var(--safe-r)}
+
+  /* ===== TRANSPORT (topo) ===== */
+  .transport{background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:9px 14px}
+  .brand{display:flex;align-items:center;gap:9px;padding-right:12px;border-right:1px solid var(--line);flex-shrink:0}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .brand b{font-size:14px;letter-spacing:.04em;font-weight:600;display:block;line-height:1.1}
+  .brand span{font-size:9px;color:var(--dim);text-transform:uppercase;display:block;text-align:justify;text-align-last:justify}
+
+  .play-btn{width:54px;height:54px;border-radius:50%;background:linear-gradient(180deg,oklch(0.82 0.13 78),oklch(0.52 0.10 70));display:flex;align-items:center;justify-content:center;color:oklch(0.13 0.020 72);flex-shrink:0;transition:transform .08s,background .15s;border:none;animation:ytGlow 3s ease-in-out infinite}
+  @keyframes ytGlow{0%,100%{box-shadow:0 0 0 0 oklch(0.78 0.14 75 / .55)}50%{box-shadow:0 0 24px 4px oklch(0.78 0.14 75 / .35)}}
+  .play-btn:active{transform:scale(.93)}
+  .play-btn.playing{background:var(--live);color:#fff;animation:none}
+  .play-btn svg{width:24px;height:24px}
+
+  .icon-btn{width:var(--tap);height:var(--tap);border-radius:11px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.12s}
+  .icon-btn:active{background:var(--line)}
+  .icon-btn svg{width:18px;height:18px}
+  .icon-btn.on{color:var(--accent);border-color:var(--accent-deep);background:var(--accent-soft)}
+
+  .now{display:flex;flex-direction:column;gap:1px;min-width:120px;flex:1;overflow:hidden}
+  .now .title{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now .meta{font-size:11px;color:var(--muted);display:flex;gap:9px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+  .now .meta b{color:var(--accent);font-weight:600}
+
+  .clock{font-family:var(--mono);font-size:19px;font-weight:500;font-variant-numeric:tabular-nums;flex-shrink:0}
+  .clock .sep{color:var(--dim)}
+
+  /* steppers tom/bpm */
+  .ctl-pill{display:flex;align-items:center;gap:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:4px;flex-shrink:0}
+  .ctl-pill .lbl{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:0 5px}
+  .ctl-pill .stepbtn{width:38px;height:40px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:20px;display:flex;align-items:center;justify-content:center}
+  .ctl-pill .stepbtn:active{background:var(--accent-soft);color:var(--accent)}
+  .ctl-pill .val{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--text);min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+  .ctl-pill .val.changed{color:var(--accent)}
+  .ctl-pill .rst{font-size:13px;color:var(--dim);width:30px;height:40px;display:flex;align-items:center;justify-content:center}
+  .ctl-pill .rst:active{color:var(--accent)}
+
+  /* ===== SUBBAR ===== */
+  .subbar{background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:7px 14px;overflow-x:auto}
+  .subbar::-webkit-scrollbar{display:none}
+  .seg-toggle{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px;flex-shrink:0}
+  .seg-toggle button{padding:8px 14px;border-radius:7px;font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
+  .seg-toggle button.on{background:var(--accent-soft);color:var(--accent)}
+  .chip{flex-shrink:0;display:flex;align-items:center;gap:7px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .chip .led{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .chip.on{color:var(--accent);border-color:var(--accent-deep);background:var(--accent-soft)}
+  .chip.on .led{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .subbar .spacer{flex:1;min-width:8px}
+  .route-badge{font-size:11px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;flex-shrink:0;white-space:nowrap}
+  .route-badge b{color:var(--good)}
+
+  /* ===== CORPO ===== */
+  .body{display:grid;grid-template-columns:auto 1fr;overflow:hidden;min-height:0}
+
+  /* setlist drawer */
+  .setlist{position:fixed;left:0;top:0;bottom:0;width:300px;z-index:50;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .24s cubic-bezier(.4,0,.2,1);box-shadow:12px 0 40px rgba(0,0,0,.5);padding-left:var(--safe-l)}
+  .setlist.open{transform:translateX(0)}
+  .sl-head{padding:14px 14px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line-soft)}
+  .sl-head h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .sl-head .sl-close{width:38px;height:38px;border-radius:9px;color:var(--muted);font-size:20px;display:flex;align-items:center;justify-content:center}
+  .sl-manage{padding:10px 12px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--line-soft)}
+  .sl-manage select{width:100%}
+  .sl-manage-btns{display:flex;gap:7px}
+  .sl-manage-btns button{flex:1;font-size:12px;padding:10px 8px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+  .sl-manage-btns button:active{background:var(--line)}
+  .sl-manage-btns #saveSetlistBtn{flex:2;background:var(--accent-soft);border-color:var(--accent-deep);color:var(--accent);font-weight:600}
+  .sl-manage-btns #delSetlistBtn{flex:0 0 46px;color:var(--dim)}
+  .sl-list{flex:1;overflow-y:auto;padding:8px;-webkit-overflow-scrolling:touch}
+  .song{padding:12px 12px;border-radius:10px;margin-bottom:5px;border:1px solid transparent;background:var(--panel-2);position:relative}
+  .song.active{background:var(--accent-soft);border-color:var(--accent-deep)}
+  .song.cueing{border-color:var(--blue)}
+  .song .s-row{display:flex;align-items:center;gap:10px}
+  .song .num{font-family:var(--mono);font-size:11px;color:var(--dim);width:18px;flex-shrink:0}
+  .song.active .num{color:var(--accent)}
+  .song .s-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .song .s-info{font-size:11px;color:var(--dim);margin-top:3px;margin-left:28px;font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center}
+  .song .s-trans{color:var(--blue);font-size:9px;text-transform:uppercase;letter-spacing:.05em}
+  .song .s-acts{display:flex;gap:4px;margin-left:6px}
+  .song .s-acts button{width:34px;height:34px;border-radius:8px;background:rgba(0,0,0,.25);color:var(--muted);font-size:14px;display:flex;align-items:center;justify-content:center}
+  .song .s-acts .s-del:active{color:var(--live)}
+  .song .s-acts .s-cfg:active{color:var(--accent)}
+  .sl-empty{padding:30px 18px;text-align:center;color:var(--dim);font-size:13px;line-height:1.7}
+  .sl-foot{padding:10px 12px;border-top:1px solid var(--line-soft)}
+  .sl-foot label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:6px}
+  .sl-foot select{width:100%}
+
+  /* ===== STAGE ===== */
+  .stage{display:flex;flex-direction:column;overflow:hidden;min-width:0}
+  .timeline{background:var(--panel);border-bottom:1px solid var(--line);position:relative;flex-shrink:0;display:flex;flex-direction:column}
+  .tl-toolbar{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line-soft);font-size:12px}
+  .tl-pos{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:600;min-width:118px;flex-shrink:0}
+  .tl-toolbar .spacer{flex:1}
+  .tl-tbtn{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;color:var(--muted);padding:8px 12px;font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .tl-tbtn:active{background:var(--line)}
+  .tl-zoom{display:flex;align-items:center;gap:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:3px}
+  .tl-zoom button{width:36px;height:34px;border-radius:7px;color:var(--muted);font-size:17px;display:flex;align-items:center;justify-content:center}
+  .tl-zoom button:active{background:var(--panel);color:var(--accent)}
+  .tl-zoom span{font-family:var(--mono);font-size:11px;color:var(--text);min-width:30px;text-align:center}
+  .tl-scroll{position:relative;height:104px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  .tl-scroll canvas{display:block;height:104px;position:absolute;top:0;left:0}
+  .tl-sections{position:absolute;top:0;left:0;height:26px;pointer-events:none}
+  .tl-section{position:absolute;top:0;height:26px;display:flex;align-items:center;gap:4px;padding:0 8px;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;pointer-events:auto;border:1px solid;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .tl-section.looping{box-shadow:0 0 0 2px var(--accent),0 1px 3px rgba(0,0,0,.3)}
+  .tl-section.skip{opacity:.5}
+  .tl-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);box-shadow:0 0 6px var(--accent);pointer-events:none;left:0;display:none;z-index:7}
+  .wf-empty{position:absolute;inset:0;top:30px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px;pointer-events:none;text-align:center;padding:0 20px}
+
+  .mixer-head{padding:9px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line-soft);overflow-x:auto}
+  .mixer-head::-webkit-scrollbar{display:none}
+  .mixer-head h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600;flex-shrink:0}
+  .mixer-head .count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+  .bus-filter{display:flex;gap:6px;flex-shrink:0}
+  .bus-filter .bf-chip{font-size:12px;padding:7px 13px;border-radius:20px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .bus-filter .bf-chip.on{background:var(--accent-soft);border-color:var(--accent-deep);color:var(--accent);font-weight:600}
+
+  .mixer-wrap{flex:1;display:flex;overflow:hidden;min-height:0}
+  .mixer{flex:1;overflow-x:auto;overflow-y:hidden;display:flex;gap:8px;padding:14px;align-items:stretch;-webkit-overflow-scrolling:touch}
+  .channel{width:96px;flex-shrink:0;background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);padding:12px 9px 10px;display:flex;flex-direction:column;align-items:center;gap:9px}
+  .channel.muted{opacity:.4}
+  .channel.solo{border-color:var(--accent-deep)}
+  .ch-name{font-size:12px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+  .ch-meter{width:8px;flex:1;min-height:90px;background:var(--panel-2);border-radius:4px;position:relative;overflow:hidden}
+  .ch-meter .fill{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(to top,var(--good),var(--accent) 70%,var(--live));border-radius:4px;transition:height .05s linear}
+  .ch-fader-wrap{height:150px;display:flex;align-items:center;justify-content:center;touch-action:none}
+  .ch-fader{-webkit-appearance:none;appearance:none;width:150px;height:6px;background:var(--line);border-radius:4px;transform:rotate(-90deg);touch-action:none}
+  .ch-fader::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:34px;border-radius:7px;background:var(--text);border:1px solid #000}
+  .ch-fader::-webkit-slider-thumb:active{background:var(--accent)}
+  .ch-db{font-family:var(--mono);font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .ch-bus{width:100%}
+  .ch-bus select{width:100%;font-size:10px;padding:6px 4px;text-align:center}
+  .ch-btns{display:flex;gap:5px;width:100%}
+  .ch-btns button{flex:1;height:38px;font-size:13px;font-weight:700;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted)}
+  .ch-btns .m.on{background:var(--live);border-color:var(--live);color:#fff}
+  .ch-btns .s.on{background:var(--accent);border-color:var(--accent);color:oklch(0.13 0.020 72)}
+
+  .mixer-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dim);gap:16px;text-align:center;padding:24px}
+  .mixer-empty svg{width:44px;height:44px;opacity:.4}
+  .mixer-empty p{font-size:14px;line-height:1.7;max-width:380px}
+  .load-btn{background:var(--accent);color:oklch(0.13 0.020 72);font-weight:600;font-size:15px;padding:14px 26px;border-radius:11px;display:flex;align-items:center;gap:9px}
+  .load-btn:active{transform:scale(.97)}
+
+  /* subgrupos */
+  .bus-strip{display:flex;flex-direction:column;background:var(--panel-2);border-left:1px solid var(--line);padding:10px 12px;flex-shrink:0;max-width:46vw;overflow-x:auto}
+  .bus-strip.hidden-strip{display:none}
+  .bus-strip-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--violet);font-weight:700;margin-bottom:9px}
+  .bus-row{display:flex;gap:7px;flex:1;align-items:stretch}
+  .bus-ch{width:84px;flex-shrink:0;background:var(--panel);border:1px solid var(--line-soft);border-radius:10px;padding:10px 7px 9px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+  .bus-ch.muted{opacity:.4}
+  .bus-ch.solo{border-color:var(--violet)}
+  .bus-name{font-size:11px;font-weight:700;text-align:center;color:var(--violet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+  .bus-ch .ch-fader-wrap{height:120px}
+  .bus-ch .ch-fader{width:120px}
+  .bus-ch .ch-fader::-webkit-slider-thumb{background:var(--violet)}
+  .bus-ch .ch-out{width:100%}
+  .bus-ch .ch-out select{width:100%;font-size:10px;padding:5px 2px;text-align:center}
+
+  .master{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 14px 11px;width:104px;flex-shrink:0}
+  .master h3{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .master .ch-fader{background:var(--accent-deep)}
+
+  /* ===== DRAWERS ===== */
+  .drawer{position:fixed;right:0;top:0;bottom:0;width:360px;max-width:90vw;background:var(--panel);border-left:1px solid var(--line);z-index:60;transform:translateX(100%);transition:transform .24s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.5);padding-right:var(--safe-r)}
+  .drawer.open{transform:translateX(0)}
+  .dr-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .dr-head h3{font-size:16px;font-weight:600}
+  .dr-head button{width:40px;height:40px;border-radius:9px;color:var(--muted);font-size:22px;display:flex;align-items:center;justify-content:center}
+  .dr-body{flex:1;overflow-y:auto;padding:18px;-webkit-overflow-scrolling:touch}
+  .dr-section{margin-bottom:24px}
+  .dr-section>label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600;display:block;margin-bottom:11px}
+  .seg{display:grid;gap:7px}
+  .seg.cols-2{grid-template-columns:1fr 1fr}
+  .seg.cols-4{grid-template-columns:repeat(4,1fr)}
+  .seg button{padding:13px 6px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .seg button .sub{font-size:9px;color:var(--dim)}
+  .seg button.on{background:var(--accent-soft);border-color:var(--accent-deep);color:var(--accent)}
+  .seg button.on .sub{color:var(--accent-deep)}
+  .dr-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;font-size:14px}
+  .dr-row .v{font-family:var(--mono);color:var(--accent);font-weight:600}
+  .bpm-input-wrap{display:flex;align-items:center;gap:6px}
+  .bpm-input-wrap input{width:72px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--accent);font-family:var(--mono);font-size:16px;font-weight:600;text-align:center;padding:9px 6px}
+  .vol-slider{width:100%;-webkit-appearance:none;height:6px;background:var(--line);border-radius:4px;margin-top:8px;touch-action:none}
+  .vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--accent)}
+  .beat-dots{display:flex;gap:7px;margin-top:12px;justify-content:center}
+  .beat-dots .bd{width:16px;height:16px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line)}
+  .beat-dots .bd.accent{border-color:var(--accent-deep)}
+  .beat-dots .bd.lit{background:var(--accent);box-shadow:0 0 10px var(--accent);border-color:var(--accent)}
+  .beat-dots .bd.accent.lit{background:var(--live);box-shadow:0 0 10px var(--live);border-color:var(--live)}
+  .tap-btn{width:100%;padding:14px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:600;margin-top:10px}
+  .tap-btn:active{background:var(--accent-soft);color:var(--accent)}
+  .rp-note{font-size:12px;color:var(--muted);line-height:1.6;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:9px;padding:12px 13px;margin-bottom:18px}
+  .rp-note b{color:var(--text)}
+  .mode-card{padding:14px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);margin-bottom:9px}
+  .mode-card.on{border-color:var(--accent-deep);background:var(--accent-soft)}
+  .mode-card .mc-top{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+  .mode-card .mc-radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--dim);flex-shrink:0;position:relative}
+  .mode-card.on .mc-radio{border-color:var(--accent)}
+  .mode-card.on .mc-radio::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+  .mode-card .mc-title{font-size:14px;font-weight:600}
+  .mode-card .mc-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-left:28px}
+  .mode-card.disabled{opacity:.45}
+
+  /* ===== MODAIS ===== */
+  .ov{position:fixed;inset:0;background:oklch(0.08 0.005 250 / .85);z-index:90;display:none;align-items:center;justify-content:center;padding:24px}
+  .ov.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;width:440px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .modal h3{font-size:18px;font-weight:600;margin-bottom:6px}
+  .modal .sub{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+  .field{margin-bottom:18px}
+  .field>label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600;display:block;margin-bottom:9px}
+  .field input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--text);font-size:15px;padding:12px 12px}
+  .setup-bpm{display:flex;align-items:center;gap:8px}
+  .setup-bpm button{width:48px;height:48px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:22px}
+  .setup-bpm button:active{background:var(--accent-soft);color:var(--accent)}
+  .setup-bpm input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--accent);font-family:var(--mono);font-size:22px;font-weight:600;text-align:center;padding:10px}
+  .setup-tap{flex:0 0 auto!important;width:auto!important;padding:0 18px!important;font-size:13px!important;font-weight:600}
+  .field select{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:12px;font-size:15px;margin-right:8px}
+  #setupKey{min-width:140px}
+  .setup-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .setup-seg button{padding:14px 0;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600}
+  .setup-seg button.on{background:var(--accent-soft);border-color:var(--accent-deep);color:var(--accent)}
+  .modal-actions{margin-top:22px;display:flex;justify-content:flex-end;gap:10px}
+  .btn-primary{background:var(--accent);color:oklch(0.13 0.020 72);font-weight:700;font-size:15px;padding:14px 30px;border-radius:11px}
+  .btn-primary:active{transform:scale(.97)}
+  .help-body h4{font-size:13px;color:var(--accent);margin:18px 0 7px;font-weight:600}
+  .help-body p{font-size:13px;color:var(--text);line-height:1.65;margin-bottom:8px}
+  .help-body .tip{background:var(--panel-2);border-left:3px solid var(--accent-deep);border-radius:0 8px 8px 0;padding:11px 13px;font-size:12.5px;color:var(--muted);line-height:1.6;margin:8px 0}
+
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45;opacity:0;pointer-events:none;transition:.2s}
+  .scrim.show{opacity:1;pointer-events:auto}
+
+  .toast{position:fixed;bottom:calc(40px + var(--safe-b));left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:12px 20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:100;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:80vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .processing{position:fixed;inset:0;background:oklch(0.10 0.005 250 / .80);z-index:110;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;opacity:0;pointer-events:none;transition:.2s}
+  .processing.show{opacity:1;pointer-events:auto}
+  .processing .spin{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .processing p{font-size:14px;color:var(--muted)}
+  .install-hint{position:fixed;bottom:calc(14px + var(--safe-b));left:50%;transform:translateX(-50%);background:var(--accent);color:oklch(0.13 0.020 72);font-size:13px;font-weight:600;padding:11px 18px;border-radius:11px;z-index:100;display:none;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw}
+  .install-hint.show{display:flex}
+  .install-hint button{background:rgba(0,0,0,.18);width:26px;height:26px;border-radius:7px;color:oklch(0.13 0.020 72);font-size:15px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="rotate-gate">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+  <h2>Roda o iPad</h2>
+  <p>O YourTracks Player funciona em modo horizontal (landscape).</p>
+</div>
+
+<div class="app">
+
+  <!-- ===== TRANSPORT ===== -->
+  <header class="transport">
+    <button class="icon-btn" id="setlistBtn" title="Setlist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+    </button>
+    <div class="brand"><div class="dot"></div><div><b>YourTracks</b><span>Player</span></div></div>
+
+    <button class="play-btn" id="playBtn">
+      <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button class="icon-btn" id="stopBtn" title="Parar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+
+    <div class="now">
+      <div class="title" id="nowTitle">Sem música</div>
+      <div class="meta" id="nowMeta"><span>—</span></div>
+    </div>
+
+    <div class="ctl-pill">
+      <span class="lbl">Tom</span>
+      <button class="stepbtn" id="keyDown">−</button>
+      <span class="val" id="keyVal">0</span>
+      <button class="stepbtn" id="keyUp">+</button>
+      <button class="rst" id="keyReset">↺</button>
+    </div>
+    <div class="ctl-pill">
+      <span class="lbl">BPM</span>
+      <button class="stepbtn" id="tempoDown">−</button>
+      <span class="val" id="tempoVal">—</span>
+      <button class="stepbtn" id="tempoUp">+</button>
+      <button class="rst" id="tempoReset">↺</button>
+    </div>
+
+    <div class="clock" id="clock">00:00<span class="sep"> / </span>00:00</div>
+  </header>
+
+  <!-- ===== SUBBAR ===== -->
+  <div class="subbar">
+    <div class="chip" id="clickChip"><span class="led"></span> Click</div>
+    <div class="chip" id="loopChip"><span class="led"></span> Loop</div>
+    <button class="tl-tbtn" id="clickPanelBtn">⋯ Click</button>
+    <button class="tl-tbtn" id="routePanelBtn">⋯ Saídas</button>
+    <div class="seg-toggle">
+      <button id="busToggleBtn" class="on">Subgrupos</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="route-badge">Saída: <b id="outName">estéreo</b></span>
+    <button class="tl-tbtn" id="helpBtn">?</button>
+  </div>
+
+  <!-- ===== BODY ===== -->
+  <div class="body">
+    <aside class="setlist" id="setlistDrawer">
+      <div class="sl-head">
+        <h2>Setlist</h2>
+        <div style="display:flex;gap:6px">
+          <button class="sl-close" id="addSongBtn" title="Adicionar">+</button>
+          <button class="sl-close" id="setlistClose">✕</button>
+        </div>
+      </div>
+      <div class="sl-manage">
+        <select id="setlistSelect"><option value="">— nova setlist —</option></select>
+        <div class="sl-manage-btns">
+          <button id="saveSetlistBtn">Guardar</button>
+          <button id="delSetlistBtn">✕</button>
+        </div>
+        <div class="sl-manage-btns">
+          <button id="exportSetlistBtn">↧ Exportar</button>
+          <button id="importSetlistBtn">↥ Importar</button>
+        </div>
+      </div>
+      <div class="sl-list" id="slList">
+        <div class="sl-empty" id="slEmpty">Nenhuma música.<br>Carrega faixas de áudio para começar.</div>
+      </div>
+      <div class="sl-foot hidden" id="slFoot">
+        <label>Transição da música selecionada</label>
+        <select id="transSelect">
+          <option value="stay">Stay In Song</option>
+          <option value="autolink">AutoLink</option>
+          <option value="overlap">Overlap</option>
+          <option value="crossfade">Crossfade</option>
+        </select>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="timeline" id="timeline">
+        <div class="tl-toolbar">
+          <span class="tl-pos" id="tlPos">Compasso —</span>
+          <div class="spacer"></div>
+          <button class="tl-tbtn" id="tlAddSec">+ Secção</button>
+          <button class="tl-tbtn" id="clearLoopBtn" style="display:none">◌ Loop</button>
+          <div class="tl-zoom">
+            <button id="tlZoomOut">−</button>
+            <span id="tlZoomVal">1×</span>
+            <button id="tlZoomIn">+</button>
+            <button id="tlZoomFit">⤢</button>
+          </div>
+        </div>
+        <div class="tl-scroll" id="tlScroll">
+          <canvas id="tlCanvas"></canvas>
+          <div class="tl-sections" id="tlSections"></div>
+          <div class="tl-playhead" id="playhead"></div>
+        </div>
+        <div class="wf-empty" id="wfEmpty">Carrega uma música para ver a régua de compassos</div>
+      </div>
+
+      <div class="mixer-head">
+        <h2>Mixer</h2>
+        <div class="count" id="chCount">0 faixas</div>
+        <div class="bus-filter" id="busFilter"></div>
+      </div>
+
+      <div class="mixer-wrap">
+        <div class="mixer" id="mixer">
+          <div class="mixer-empty" id="mixerEmpty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h2l2-7 4 14 3-9 2 4h5"/></svg>
+            <p>Carrega as faixas separadas de uma música — cada uma vira um canal com volume, mute, solo e subgrupo. Ou importa uma setlist <b>.lpbk</b> que tenhas criado no computador.</p>
+            <button class="load-btn" id="emptyLoadBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Carregar faixas</button>
+          </div>
+        </div>
+        <div class="master hidden" id="masterStrip">
+          <h3>Master</h3>
+          <div class="ch-meter"><div class="fill" id="masterMeter"></div></div>
+          <div class="ch-fader-wrap"><input type="range" class="ch-fader" id="masterFader" min="0" max="100" value="85"></div>
+          <div class="ch-db" id="masterDb">85</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="drawer" id="clickPanel">
+  <div class="dr-head"><h3>Click track</h3><button id="clickPanelClose">✕</button></div>
+  <div class="dr-body">
+    <div class="dr-section">
+      <label>Compasso</label>
+      <div class="seg cols-4">
+        <button data-sig="4/4" class="on">4/4</button><button data-sig="3/4">3/4</button>
+        <button data-sig="6/8">6/8</button><button data-sig="2/4">2/4</button>
+      </div>
+    </div>
+    <div class="dr-section">
+      <label>Subdivisão</label>
+      <div class="seg cols-2">
+        <button data-sub="1" class="on">Semínima<span class="sub">1 por tempo</span></button>
+        <button data-sub="2">Colcheia<span class="sub">2 por tempo</span></button>
+        <button data-sub="3">Tercina<span class="sub">3 por tempo</span></button>
+        <button data-sub="4">Semicolcheia<span class="sub">4 por tempo</span></button>
+      </div>
+    </div>
+    <div class="dr-section">
+      <label>BPM</label>
+      <div class="dr-row"><span>Andamento</span><div class="bpm-input-wrap"><input type="number" id="cpBpmNum" min="40" max="240" step="1" value="120"><span style="font-size:9px;color:var(--dim)">BPM</span></div></div>
+      <input type="range" class="vol-slider" id="cpBpm" min="40" max="240" value="120" step="1">
+      <button class="tap-btn" id="tapTempo">Tap tempo</button>
+    </div>
+    <div class="dr-section">
+      <label>Acento no tempo 1</label>
+      <div class="seg cols-2"><button data-accent="1" class="on">Ligado</button><button data-accent="0">Desligado</button></div>
+      <div class="beat-dots" id="beatDots"></div>
+    </div>
+    <div class="dr-section">
+      <label>Volume do click</label>
+      <div class="dr-row"><span>Nível</span><span class="v" id="cpVolVal">70</span></div>
+      <input type="range" class="vol-slider" id="cpVol" min="0" max="100" value="70" step="1">
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="routePanel">
+  <div class="dr-head"><h3>Roteamento de saída</h3><button id="routePanelClose">✕</button></div>
+  <div class="dr-body">
+    <div class="rp-note" id="rpNote">A detetar saídas disponíveis…</div>
+    <div class="dr-section"><label>Modo de saída</label><div id="modeCards"></div></div>
+    <div class="dr-section" id="clickRouteSection"><label>Saída do click track</label><select id="clickOutSelect" style="width:100%"></select></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.aif,.aiff,.flac,.ogg,.opus" multiple class="hidden">
+<input type="file" id="importInput" class="hidden">
+<div class="toast" id="toast"></div>
+<div class="processing" id="processing"><div class="spin"></div><p id="procText">A processar áudio…</p></div>
+
+<div class="install-hint" id="installHint">
+  <span>Toca em <b>Partilhar</b> → <b>Adicionar ao Ecrã Principal</b> para instalar.</span>
+  <button id="installClose">✕</button>
+</div>
+
+<div class="ov" id="setupOverlay">
+  <div class="modal">
+    <h3 id="setupTitle">Definir a música</h3>
+    <p class="sub">Define nome, andamento (BPM), tom e compasso. Estes valores alimentam a régua de compassos e o ajuste de tempo.</p>
+    <div class="field"><label>Nome da música</label><input type="text" id="setupName" placeholder="Nome da música"></div>
+    <div class="field"><label>Andamento (BPM)</label>
+      <div class="setup-bpm">
+        <button id="setupBpmDown">−</button>
+        <input type="number" id="setupBpm" min="40" max="240" step="0.5" value="120">
+        <button id="setupBpmUp">+</button>
+        <button class="setup-tap" id="setupTap">Tap</button>
+      </div>
+    </div>
+    <div class="field"><label>Tom original</label>
+      <select id="setupKey">
+        <option value="C">C / Dó</option><option value="C#">C# / Db</option><option value="D">D / Ré</option>
+        <option value="D#">D# / Eb</option><option value="E">E / Mi</option><option value="F">F / Fá</option>
+        <option value="F#">F# / Gb</option><option value="G">G / Sol</option><option value="G#">G# / Ab</option>
+        <option value="A">A / Lá</option><option value="A#">A# / Bb</option><option value="B">B / Si</option>
+      </select>
+      <select id="setupScale"><option value="maj">Maior</option><option value="min">menor</option></select>
+    </div>
+    <div class="field"><label>Compasso</label>
+      <div class="setup-seg" id="setupSig">
+        <button data-sig="4/4" class="on">4/4</button><button data-sig="3/4">3/4</button>
+        <button data-sig="6/8">6/8</button><button data-sig="2/4">2/4</button>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn-primary" id="setupConfirm">Confirmar</button></div>
+  </div>
+</div>
+
+<div class="ov" id="helpOverlay">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <h3 style="margin:0">Ajuda · YourTracks iPad</h3>
+      <button id="helpClose" style="width:40px;height:40px;border-radius:9px;color:var(--muted);font-size:22px">✕</button>
+    </div>
+    <div class="help-body" id="helpBody"></div>
+  </div>
+</div>
+
+<script type="module">
+  try{
+    const mod = await import('https://cdn.jsdelivr.net/npm/soundtouchjs@0.1.30/dist/soundtouch.js');
+    window.__ST = { SoundTouch: mod.SoundTouch, SimpleFilter: mod.SimpleFilter, PitchShifter: mod.PitchShifter };
+    window.dispatchEvent(new Event('st-ready'));
+  }catch(e){
+    console.warn('SoundTouchJS não carregou:', e);
+    window.__ST = null;
+    window.dispatchEvent(new Event('st-ready'));
+  }
+</script>
+<script src="./app.js"></script>
+</body>
+</html>
